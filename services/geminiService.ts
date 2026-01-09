@@ -1,10 +1,14 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { Recipe } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// CRITICAL FIX: Do not initialize GoogleGenAI at the top level.
+// Accessing process.env.API_KEY immediately causing "process is not defined" crash in browser environments.
 
 export const generateRecipe = async (prompt: string): Promise<Recipe | null> => {
   try {
+    // Initialize the client ONLY when the function is called
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: `Создай подробный, креативный кулинарный рецепт на основе следующего запроса: "${prompt}". 
@@ -44,7 +48,6 @@ export const generateRecipe = async (prompt: string): Promise<Recipe | null> => 
 
     const recipeData = JSON.parse(text) as Recipe;
     // Add a placeholder image since the text model doesn't generate images directly
-    // Ideally, we would call an image generation model here, but for this demo we'll use a placeholder
     recipeData.imageUrl = `https://source.unsplash.com/800x600/?food,${encodeURIComponent(recipeData.title)}`;
     
     return recipeData;
